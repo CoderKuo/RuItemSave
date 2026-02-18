@@ -17,7 +17,7 @@ import io.izzel.taboolib.gradle.Database
 
 plugins {
     java
-    id("io.izzel.taboolib") version "2.0.22"
+    id("io.izzel.taboolib") version "2.0.31"
     id("org.jetbrains.kotlin.jvm") version "1.8.22"
 }
 
@@ -41,7 +41,7 @@ taboolib {
     description {
         name = "RuItemSave"
     }
-    version { taboolib = "6.2.2" }
+    version { taboolib = "6.2.4-86dd2bf" }
 
     relocate("com.dakuo.rulib.","com.dakuo.ruitemsave.lib.")
 

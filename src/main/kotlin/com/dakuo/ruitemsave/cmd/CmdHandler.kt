@@ -26,7 +26,7 @@ import taboolib.platform.util.hoverItem
 import taboolib.platform.util.isAir
 import taboolib.platform.util.nextChatInTick
 
-@CommandHeader("ruitemsave", ["itemsave", "is"])
+@CommandHeader("ruitemsave", ["itemsave", "is"], permission = "ruitemsave.use")
 object CmdHandler {
 
     private const val NO_ITEM_MESSAGE = "§f§l[§6§l!§f§l] §6§l手中没有物品!"
@@ -36,7 +36,7 @@ object CmdHandler {
         createHelper()
     }
 
-    @CommandBody
+    @CommandBody(permission = "ruitemsave.admin")
     val reload = subCommand {
         reload()
     }
@@ -64,7 +64,7 @@ object CmdHandler {
             }
             dynamic("name") {
                 suggestUncheck {
-                    DataManager.getItems(ctx["group"]).keys.toList()
+                    DataManager.getItemKeys(ctx["group"])
                 }
                 exec<ProxyPlayer> {
                     val item = sender.cast<Player>().inventory.itemInMainHand
@@ -86,7 +86,7 @@ object CmdHandler {
             }
             dynamic("name") {
                 suggestUncheck {
-                    DataManager.getItems(ctx["group"]).keys.toList()
+                    DataManager.getItemKeys(ctx["group"])
                 }
                 exec<ProxyPlayer> {
                     try {
@@ -143,7 +143,7 @@ object CmdHandler {
             }
             dynamic("name") {
                 suggestUncheck {
-                    DataManager.getItems(ctx["group"]).keys.toList()
+                    DataManager.getItemKeys(ctx["group"])
                 }
                 exec<ProxyPlayer> {
                     DataManager.delItem(ctx["group"], ctx["name"])
@@ -478,7 +478,7 @@ object CmdHandler {
         }
     }
 
-    @CommandBody
+    @CommandBody(permission = "ruitemsave.admin")
     val give = subCommand {
         dynamic("group") {
             suggestUncheck {
@@ -486,7 +486,7 @@ object CmdHandler {
             }
             dynamic("name") {
                 suggestUncheck {
-                    DataManager.getItems(ctx["group"]).keys.toList()
+                    DataManager.getItemKeys(ctx["group"])
                 }
                 player("玩家") {
                     exec<ProxyCommandSender> {
@@ -657,8 +657,8 @@ object CmdHandler {
         ItemTagType.FLOAT -> JsonPrimitive(tagData.asFloat().toString())
         ItemTagType.DOUBLE -> JsonPrimitive(tagData.asDouble().toString())
         ItemTagType.STRING, ItemTagType.END -> JsonPrimitive(tagData.asString())
-        ItemTagType.INT_ARRAY -> JsonPrimitive(tagData.asIntArray().joinToString(",") { it.toString() } + "]")
-        ItemTagType.BYTE_ARRAY -> JsonPrimitive(tagData.asByteArray().joinToString(",") { it.toString() } + "]")
-        ItemTagType.LONG_ARRAY -> JsonPrimitive(tagData.asLongArray().joinToString(",") { it.toString() } + "]")
+        ItemTagType.INT_ARRAY -> JsonPrimitive("[" + tagData.asIntArray().joinToString(",") { it.toString() } + "]")
+        ItemTagType.BYTE_ARRAY -> JsonPrimitive("[" + tagData.asByteArray().joinToString(",") { it.toString() } + "]")
+        ItemTagType.LONG_ARRAY -> JsonPrimitive("[" + tagData.asLongArray().joinToString(",") { it.toString() } + "]")
     }
 }

@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 
 object DataManager {
 
-    private val groupCache = mutableSetOf<String>()
+    private val groupCache: MutableSet<String> = ConcurrentHashMap.newKeySet()
     
     // 物品缓存, key为"group:name", value为物品和时间
     private val itemCache = ConcurrentHashMap<String, Pair<ItemStack, Long>>()
@@ -38,7 +38,7 @@ object DataManager {
         column("add_time"){
             type(SQLTable.Companion.ColumnType.DateTime)
         }
-        index("udx_group_name_item_name", "group_name, item_name", true)
+        index("udx_group_name_item_name", listOf("group_name", "item_name"), true)
     }
 
     @Awake(LifeCycle.ENABLE)
@@ -58,7 +58,7 @@ object DataManager {
             val group = rs.getString("group_name")
             val name = rs.getString("item_name")
             val item = rs.getBytes("item_data").deserializeToItemStack()
-            val time = rs.getLong("add_time")
+            val time = rs.getTimestamp("add_time").time
             itemCache[getCacheKey(group, name)] = item to time
         })
         info("成功加载 "+itemCache.size+" 个物品")
@@ -66,10 +66,16 @@ object DataManager {
 
     private fun getCacheKey(group: String, name: String) = "$group $name"
 
+    private fun validateKey(group: String, name: String) {
+        require(group.isNotBlank() && !group.contains(' ')) { "组名不能为空或包含空格" }
+        require(name.isNotBlank() && !name.contains(' ')) { "物品名不能为空或包含空格" }
+    }
+
     fun saveItem(group: String, key: String, item: ItemStack): ItemStack {
+        validateKey(group, key)
         val byteArray = item.serializeToByteArray()
         val currentTime = System.currentTimeMillis()
-        table.workspace {
+        table.transaction {
             val updated = update(
                 mapOf("item_data" to byteArray),
                 "group_name = ? and item_name = ?",
@@ -94,23 +100,25 @@ object DataManager {
     }
 
     fun getItem(group: String, key: String): ItemStack? {
+        validateKey(group, key)
         // 先查缓存
         val cacheKey = getCacheKey(group, key)
         itemCache[cacheKey]?.let { (item, _) ->
-            return item
+            return item.clone()
         }
-        
+
         // 查数据库
         return table.select("item_data, add_time", "group_name = ? and item_name = ?", { rs ->
             val item = rs.getBytes("item_data").deserializeToItemStack()
             val time = rs.getTimestamp("add_time").time
             // 加入缓存
             itemCache[cacheKey] = item to time
-            item
+            item.clone()
         }, group, key).firstOrNull()
     }
 
     fun delItem(group: String, key: String) {
+        validateKey(group, key)
         table.delete("group_name = ? and item_name = ?", group, key)
         // 删除缓存
         itemCache.remove(getCacheKey(group, key))
@@ -124,46 +132,19 @@ object DataManager {
 
     fun getItems(group: String? = null): Map<String, Pair<ItemStack, Long>> {
         return if (group != null) {
-            // 先查缓存
-            val cachedItems = itemCache.entries
+            itemCache.entries
                 .filter { it.key.startsWith("$group ") }
-                .associate { 
-                    it.key to it.value
-                }
-            
-            if (cachedItems.isNotEmpty()) {
-                cachedItems
-            } else {
-                // 查数据库
-                table.select("item_name, item_data, add_time", "group_name = ? ORDER BY add_time DESC", { rs ->
-                    val name = rs.getString("item_name")
-                    val item = rs.getBytes("item_data").deserializeToItemStack()
-                    val time = rs.getTimestamp("add_time").time
-                    // 加入缓存
-                    itemCache[getCacheKey(group, name)] = item to time
-                    name to (item to time)
-                }, group).toMap()
-            }
-        } else {
-            // 先查缓存
-            val cachedItems = itemCache.entries
                 .associate { it.key to it.value }
-            
-            if (cachedItems.isNotEmpty()) {
-                cachedItems
-            } else {
-                // 查数据库
-                table.select("group_name, item_name, item_data, add_time", "1=1 ORDER BY add_time DESC", { rs ->
-                    val group = rs.getString("group_name")
-                    val name = rs.getString("item_name")
-                    val item = rs.getBytes("item_data").deserializeToItemStack()
-                    val time = rs.getTimestamp("add_time").time
-                    // 加入缓存
-                    val cacheKey = getCacheKey(group, name)
-                    itemCache[cacheKey] = item to time
-                    cacheKey to (item to time)
-                }).toMap()
-            }
+        } else {
+            itemCache.toMap()
+        }
+    }
+
+    fun getItemKeys(group: String? = null): List<String> {
+        return if (group != null) {
+            itemCache.keys.filter { it.startsWith("$group ") }
+        } else {
+            itemCache.keys.toList()
         }
     }
 
