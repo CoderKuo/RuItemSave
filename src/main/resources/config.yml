@@ -9,3 +9,38 @@ database:
     user: root
     password: 123456
     database: minecraft
+
+# 列表每页显示数量
+page-size: 10
+
+# 组名/物品名长度限制
+max-group-length: 20
+max-name-length: 30
+
+# 音效开关
+sound-enabled: true
+
+# 操作日志开关
+log-enabled: true
+
+# 消息配置
+messages:
+  save-success: "§a物品已保存"
+  save-overwrite: "§e物品 §f{group} {name} §e已更新（覆盖旧物品）"
+  save-confirm: "§e物品 §f{group} {name} §e已存在，是否覆盖？"
+  save-cancel: "§a已取消保存"
+  save-new: "§a物品 §f{group} {name} §a已保存（新物品）"
+  get-success: "§a获取物品成功"
+  get-not-found: "§c未找到该物品"
+  del-success: "§a物品已删除"
+  del-confirm: "§e确认删除 §f{group} {name}§e？点击 §a[确认] §e或等待10秒自动取消"
+  del-undo: "§a已撤销删除"
+  del-timeout: "§7删除操作已自动取消"
+  no-item: "§f§l[§6§l!§f§l] §6§l手中没有物品!"
+  rename-success: "§a物品已重命名: {old} -> {new}"
+  move-success: "§a物品已移动: {oldGroup} -> {newGroup}"
+  fav-add: "§a已收藏 {group} {name}"
+  fav-remove: "§a已取消收藏 {group} {name}"
+  batch-del-success: "§a已删除组 §f{group} §a下的 {count} 个物品"
+  batch-give-success: "§a已将组 §f{group} §a下的 {count} 个物品给予 {player}"
+  inventory-full: "§c背包已满，物品已掉落在地上"
